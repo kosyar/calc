@@ -1,0 +1,50 @@
+name: Build Web & Desktop (Win / Linux / macOS)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            cmd: npm run build:win
+            artifact: win-portable
+          - os: ubuntu-latest
+            cmd: npm run build:linux
+            artifact: linux-appimage
+          - os: macos-latest
+            cmd: npm run build:mac -- --x64 --arm64
+            artifact: mac-dmg-zip
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:web
+      - run: mkdir -p build/web && cp -r dist-web/* build/web/
+      - run: ${{ matrix.cmd }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pozor-calc-${{ matrix.artifact }}
+          path: |
+            build/web/**
+            build/*.exe
+            build/*.AppImage
+            build/*.tar.gz
+            build/*.dmg
+            build/*.zip
+          if-no-files-found: error

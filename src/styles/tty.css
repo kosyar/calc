@@ -1,0 +1,553 @@
+:root {
+  --bg: #081542;
+  --panel: #0c1f5c;
+  --panel-alt: #08184a;
+  --fg: #ffeb3b;
+  --fg-muted: #9ec5ff;
+  --accent: #00e5ff;
+  --danger: #ff4444;
+  --border: #5c8dff;
+  --badge-bg: #c0c0c0;
+  --badge-fg: #080808;
+  --btn-bg: #102a7a;
+  --btn-hover: #1b3fa8;
+  --btn-op: #1a356e;
+  --btn-eq-bg: #ffeb3b;
+  --btn-eq-fg: #081542;
+  --glow: rgba(77, 208, 225, 0.25);
+  --font-tty: 'Cascadia Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+}
+
+body[data-theme='keygen'] {
+  --bg: #030904;
+  --panel: #071309;
+  --panel-alt: #050e07;
+  --fg: #39ff14;
+  --fg-muted: #1da834;
+  --accent: #a6ff00;
+  --danger: #ff2a55;
+  --border: #1e7d2c;
+  --badge-bg: #39ff14;
+  --badge-fg: #030904;
+  --btn-bg: #0a1f0e;
+  --btn-hover: #123819;
+  --btn-op: #0e2912;
+  --btn-eq-bg: #39ff14;
+  --btn-eq-fg: #030904;
+  --glow: rgba(57, 255, 20, 0.35);
+}
+
+body[data-theme='casino'] {
+  --bg: #150312;
+  --panel: #21071c;
+  --panel-alt: #180414;
+  --fg: #ffd700;
+  --fg-muted: #ff80ed;
+  --accent: #ff4df0;
+  --danger: #ff3355;
+  --border: #d49b00;
+  --badge-bg: #ffd700;
+  --badge-fg: #150312;
+  --btn-bg: #2e0a27;
+  --btn-hover: #47113d;
+  --btn-op: #3b0d2f;
+  --btn-eq-bg: #ffd700;
+  --btn-eq-fg: #150312;
+  --glow: rgba(255, 77, 240, 0.3);
+}
+
+body[data-theme='kawaii'] {
+  --bg: #130e1a;
+  --panel: #1b1426;
+  --panel-alt: #161020;
+  --fg: #ff9ecd;
+  --fg-muted: #c4a7f7;
+  --accent: #7df9ff;
+  --danger: #ff4d79;
+  --border: #9f7aea;
+  --badge-bg: #ff9ecd;
+  --badge-fg: #130e1a;
+  --btn-bg: #271d36;
+  --btn-hover: #382a4d;
+  --btn-op: #302145;
+  --btn-eq-bg: #ff9ecd;
+  --btn-eq-fg: #130e1a;
+  --glow: rgba(255, 158, 205, 0.3);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-tty);
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-x: hidden;
+}
+
+body.crt-on::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.16) 3px,
+    rgba(0, 0, 0, 0.16) 4px
+  );
+  box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.55);
+}
+
+body.alarm-flash {
+  animation: alarmShake 0.45s ease-in-out 2;
+}
+
+body.alarm-flash .tty-shell {
+  box-shadow: 0 0 0 3px var(--danger), 0 0 32px var(--danger);
+}
+
+@keyframes alarmShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-5px, 3px); }
+  40% { transform: translate(5px, -3px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(4px, 2px); }
+}
+
+.tty-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 100vh;
+}
+
+.tty-topbar {
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  padding: 5px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  border: 2px solid var(--border);
+}
+
+.tty-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tty-pill {
+  background: var(--bg);
+  color: var(--fg);
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.tty-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.tty-mini-btn {
+  font-family: var(--font-tty);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.tty-mini-btn:hover {
+  background: var(--btn-hover);
+}
+
+.tty-mini-btn.active {
+  background: var(--btn-eq-bg);
+  color: var(--btn-eq-fg);
+}
+
+.tty-mini-btn.danger {
+  background: var(--danger);
+  color: #fff;
+  border-color: #fff;
+}
+
+.tty-theme-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  padding: 6px 10px;
+}
+
+.tty-theme-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.tty-cringe-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.tty-volume-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.tty-volume-wrap input[type='range'] {
+  accent-color: var(--fg);
+  width: 90px;
+  cursor: pointer;
+}
+
+.tty-log-strip {
+  background: var(--panel-alt);
+  border: 2px solid var(--border);
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  max-height: 78px;
+  overflow-y: auto;
+}
+
+.tty-log-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tty-log-line.latest {
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.tty-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.9fr);
+  gap: 8px;
+  flex: 1;
+}
+
+@media (max-width: 840px) {
+  .tty-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tty-box {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 0 18px var(--glow);
+}
+
+.tty-box-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 4px;
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.tty-history {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  padding: 8px;
+  height: 155px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.tty-hist-item {
+  cursor: pointer;
+  padding: 3px 5px;
+  border-left: 2px solid transparent;
+}
+
+.tty-hist-item:hover {
+  background: var(--btn-bg);
+  border-left-color: var(--accent);
+}
+
+.tty-hist-receipt {
+  margin: 4px 0 0 0;
+  white-space: pre;
+  font-size: 11px;
+  line-height: 1.15;
+  color: var(--fg);
+}
+
+.tty-display {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  padding: 10px;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.tty-headline {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  min-height: 18px;
+}
+
+.tty-headline.is-error {
+  color: var(--danger);
+}
+
+.tty-ascii-result {
+  margin: 0;
+  white-space: pre;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.12;
+  color: var(--fg);
+  text-shadow: 0 0 8px var(--glow);
+}
+
+.tty-exact-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--fg-muted);
+  border-top: 1px dashed var(--border);
+  padding-top: 4px;
+}
+
+.tty-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 2px solid var(--accent);
+  padding: 6px 8px;
+}
+
+.tty-prompt-label {
+  color: var(--accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tty-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--fg);
+  font-family: var(--font-tty);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tty-keypad-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tty-ext-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.tty-std-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.tty-key {
+  font-family: var(--font-tty);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 9px 4px;
+  background: var(--btn-bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  text-align: center;
+  user-select: none;
+}
+
+.tty-key:hover {
+  background: var(--btn-hover);
+}
+
+.tty-key:active {
+  transform: translateY(1px);
+}
+
+.tty-key.op {
+  background: var(--btn-op);
+  color: var(--accent);
+}
+
+.tty-key.eq {
+  background: var(--btn-eq-bg);
+  color: var(--btn-eq-fg);
+  grid-column: span 2;
+}
+
+.tty-key.danger {
+  color: #fff;
+  background: #7f1d1d;
+  border-color: var(--danger);
+}
+
+.tty-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tty-mascot {
+  margin: 0;
+  white-space: pre;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 10px;
+  overflow-x: auto;
+}
+
+.tty-dev-panel {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 8px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tty-dev-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tty-dev-row span:first-child {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.tty-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tty-badge {
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+.tty-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--fg-muted);
+  border-top: 1px dashed var(--border);
+  padding-top: 4px;
+}
+
+.tty-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.tty-modal {
+  max-width: 480px;
+  width: 100%;
+  background: var(--panel);
+  border: 3px solid var(--danger);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 0 30px rgba(255, 68, 68, 0.45);
+}
+
+.tty-modal-title {
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.tty-modal-input {
+  width: 100%;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-tty);
+  padding: 8px;
+  font-size: 14px;
+  outline: none;
+}
+
+.hidden {
+  display: none !important;
+}
