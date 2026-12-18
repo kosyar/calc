@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +28,8 @@ jobs:
       - run: npm test
       - run: npm run build:web
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist-web
