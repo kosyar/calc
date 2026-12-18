@@ -1,7 +1,7 @@
 import { SoundEngine } from '../audio/sound';
 import { formatDevBases, formatResult, renderAsciiBig } from '../core/format';
 import { CalcError, evaluateExpression, type AngleMode } from '../core/math';
-import { evaluateErrorCringe, evaluateResultCringe } from '../cringe/engine';
+import { evaluateErrorCringe, evaluateResultCringe, TOTAL_ACHIEVEMENTS } from '../cringe/engine';
 import { pickRandomTheme, THEMES, type MascotMood, type ThemeChoice, type ThemeId } from '../cringe/themes';
 
 type CalcMode = 'std' | 'sci' | 'dev';
@@ -244,7 +244,7 @@ export class PozorCalcApp {
             <div class="tty-box">
               <div class="tty-box-header">
                 <span>ДОСТИЖЕНИЯ ПОЗОРА</span>
-                <span id="tty-ach-count">0 / 8</span>
+                <span id="tty-ach-count">0 / ${TOTAL_ACHIEVEMENTS}</span>
               </div>
               <div class="tty-badges" id="tty-badges">
                 <span style="opacity:0.7;font-size:12px;">Пока чисто. Посчитай 2+2 или 5/0...</span>
@@ -382,6 +382,11 @@ export class PozorCalcApp {
         this.sound.playBackspace(this.activeTheme);
         return;
       }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.handleKeyAction('clear');
+        return;
+      }
       if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (this.canChainAns && this.inputEl.value.trim() === '' && CHAIN_OPS.has(e.key)) {
           e.preventDefault();
@@ -416,21 +421,76 @@ export class PozorCalcApp {
       if (e.key === 'F2') {
         e.preventDefault();
         this.cycleTheme();
-      } else if (e.key === 'F3') {
+        return;
+      }
+      if (e.key === 'F3') {
         e.preventDefault();
         this.handleTopAction('toggle-mode');
-      } else if (e.key === 'F4') {
+        return;
+      }
+      if (e.key === 'F4') {
         e.preventDefault();
         this.handleTopAction('toggle-turbo');
-      } else if (e.key === 'F6') {
+        return;
+      }
+      if (e.key === 'F6') {
         e.preventDefault();
         this.handleTopAction('toggle-crt');
-      } else if (e.key === 'F7') {
+        return;
+      }
+      if (e.key === 'F7') {
         e.preventDefault();
         this.handleTopAction('toggle-bgm');
-      } else if (e.key === 'F8') {
+        return;
+      }
+      if (e.key === 'F8') {
         e.preventDefault();
         this.handleTopAction('mute-btn');
+        return;
+      }
+
+      if (!this.muteModalEl.classList.contains('hidden')) return;
+      if (document.activeElement === this.inputEl || document.activeElement === this.muteInputEl) return;
+
+      this.sound.unlock();
+      const isFocusedButton = document.activeElement?.tagName === 'BUTTON';
+
+      if (e.key === 'Enter' && !isFocusedButton) {
+        e.preventDefault();
+        this.inputEl.focus();
+        void this.executeInput();
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.handleKeyAction('clear');
+        this.inputEl.focus();
+        return;
+      }
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        this.handleKeyAction('backspace');
+        this.inputEl.focus();
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        this.stepHistory(1);
+        this.inputEl.focus();
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        this.stepHistory(-1);
+        this.inputEl.focus();
+        return;
+      }
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === ' ' && isFocusedButton) return;
+        e.preventDefault();
+        this.inputEl.focus();
+        this.insertAtCursor(e.key);
+        this.sound.playKey(e.key, this.activeTheme, this.speakKeys);
       }
     });
   }
@@ -917,7 +977,7 @@ export class PozorCalcApp {
     `;
 
     // Achievements
-    this.root.querySelector('#tty-ach-count')!.textContent = `${this.achievements.size} / 8`;
+    this.root.querySelector('#tty-ach-count')!.textContent = `${this.achievements.size} / ${TOTAL_ACHIEVEMENTS}`;
     const badgesEl = this.root.querySelector('#tty-badges')!;
     if (this.achievements.size > 0) {
       badgesEl.innerHTML = Array.from(this.achievements)

@@ -14,12 +14,44 @@ export interface CringeReaction {
   specialEffect: SpecialEffect;
 }
 
+interface ShameRule {
+  id: string;
+  match: (clean: string, result: number) => boolean;
+  delta: number;
+  headline: (res: string) => string;
+  log: (expr: string, res: string, theme: ThemeId) => string[];
+  voice: (expr: string, res: string) => string;
+  receiptNote: string;
+  badge: string;
+  effect?: SpecialEffect;
+}
+
+const SIMPLE_ARITH_ROASTS = [
+  'Для этого примера реально нужно 85 мегабайт калькулятора?',
+  'Таблица умножения за 2-й класс передаёт привет.',
+  'Счётные палочки обошлись бы дешевле для твоей репутации.',
+  'За такие вычисления лишают квартальной премии и счётов.',
+  'Коллеги уже видели, что ты вбиваешь это в терминал.'
+];
+
 const MEME_RESULTS: Record<number, { msg: string; voice: string; badge: string; effect: SpecialEffect }> = {
+  42: {
+    msg: '42 — Главный ответ на всё. Даже на то, зачем тебе этот позор.',
+    voice: 'Сорок два! Смысл жизни найден!',
+    badge: 'Автостопщик',
+    effect: 'confetti'
+  },
   69: {
     msg: 'НИЧЕГО СЕБЕ ШУТНИК! Кринж-тревога уровня "7 класс"!',
     voice: 'Шестьдесят девять! Ого, как смешно! Все в комнате обернулись!',
     badge: 'Юморист 2009',
     effect: 'confetti'
+  },
+  404: {
+    msg: '404 — Устный счёт не найден! Проверьте соединение с мозгом.',
+    voice: 'Четыреста четыре! Устный счёт не найден!',
+    badge: 'Ошибка 404',
+    effect: 'crack'
   },
   420: {
     msg: '420 DETECTED! Вызываю пояснительную бригаду и фанфары!',
@@ -33,24 +65,6 @@ const MEME_RESULTS: Record<number, { msg: string; voice: string; badge: string; 
     badge: 'Чёрный бухгалтер',
     effect: 'crack'
   },
-  1337: {
-    msg: '1337 ELITE! Мамкин хакер разблокировал арифметику!',
-    voice: 'Элита тысяча триста тридцать семь! Хакерам привет!',
-    badge: 'Элита 1337',
-    effect: 'crack'
-  },
-  80085: {
-    msg: '80085!! Классика школьного калькулятора пройдена!',
-    voice: 'Восемьдесят тысяч восемьдесят пять! Да ты легенда последней парты!',
-    badge: 'Классик парты',
-    effect: 'confetti'
-  },
-  42: {
-    msg: '42 — Главный ответ на всё. Даже на то, зачем тебе этот позор.',
-    voice: 'Сорок два! Смысл жизни найден!',
-    badge: 'Автостопщик',
-    effect: 'confetti'
-  },
   777: {
     msg: '777! Три топора на экране, срочно выкручивай звук на 150%!',
     voice: 'Три семёрки! Джекпот стыда!',
@@ -62,8 +76,164 @@ const MEME_RESULTS: Record<number, { msg: string; voice: string; badge: string; 
     voice: 'Девятьсот девяносто три! Дединсайд активирован!',
     badge: 'Калькулятор-гуль',
     effect: 'crack'
+  },
+  1024: {
+    msg: '1024! Один килобайт! Сразу видно настоящего программиста!',
+    voice: 'Тысяча двадцать четыре! Один килобайт айтишного позора!',
+    badge: 'Сын килобайта',
+    effect: 'crack'
+  },
+  1337: {
+    msg: '1337 ELITE! Мамкин хакер разблокировал арифметику!',
+    voice: 'Элита тысяча триста тридцать семь! Хакерам привет!',
+    badge: 'Элита 1337',
+    effect: 'crack'
+  },
+  1998: {
+    msg: '1998 — Золотой год 1С:Предприятия и дискет 3.5 дюйма!',
+    voice: 'Тысяча девятьсот девяносто восемь! Лучший год бухгалтерии!',
+    badge: 'Дитя 1998',
+    effect: 'confetti'
+  },
+  2007: {
+    msg: '2007! Срочно верни мне мой 2007-й и кейген под музыку!',
+    voice: 'Две тысячи седьмой! Верните мне мой две тысячи седьмой!',
+    badge: 'Хранитель 2007',
+    effect: 'crack'
+  },
+  80085: {
+    msg: '80085!! Классика школьного калькулятора пройдена!',
+    voice: 'Восемьдесят тысяч восемьдесят пять! Да ты легенда последней парты!',
+    badge: 'Классик парты',
+    effect: 'confetti'
   }
 };
+
+function pickByExpr(expr: string, items: string[]): string {
+  let hash = 0;
+  for (let i = 0; i < expr.length; i++) {
+    hash = (hash * 31 + expr.charCodeAt(i)) >>> 0;
+  }
+  return items[hash % items.length];
+}
+
+function speakableExpr(expr: string): string {
+  return expr
+    .replace(/\*/g, ' умножить на ')
+    .replace(/\//g, ' разделить на ')
+    .replace(/\+/g, ' плюс ')
+    .replace(/-/g, ' минус ')
+    .replace(/\^/g, ' в степени ');
+}
+
+const SHAME_RULES: ShameRule[] = [
+  {
+    id: 'echo-number',
+    match: (clean) => /^-?\d+(?:\.\d+)?$/.test(clean),
+    delta: 16,
+    headline: (res) => `ОТВЕТ: ${res} (НЕОЖИДАННО, ПРАВДА?!)`,
+    log: (expr) => [
+      `[ECHO] Пользователь ввёл просто "${expr}" и нажал равно.`,
+      '[SHAME] Поздравляю: число оказалось равно самому себе!'
+    ],
+    voice: (_expr, res) => `Внимание! Сенсация! ${res} равно ${res}!`,
+    receiptNote: 'Повторение пройденного',
+    badge: 'Сам себе эхо'
+  },
+  {
+    id: 'priority-test',
+    match: (clean) => clean === '2+2*2' || clean === '(2+2)*2',
+    delta: 20,
+    headline: (res) => `ОТВЕТ: ${res} — ТЕСТ НА ПРИОРИТЕТ ОПЕРАЦИЙ ПРОЙДЕН`,
+    log: (expr) => [
+      `[TEST] Проверка "${expr}" — классический байт из пабликов.`,
+      '[AUDIT] Учительница математики выдохнула с облегчением.'
+    ],
+    voice: (_expr, res) => `Проверка приоритета операций! Поздравляю, ответ ${res}, а не восемь!`,
+    receiptNote: 'Экзамен 3 класса',
+    badge: 'Знаток приоритета'
+  },
+  {
+    id: 'self-sub',
+    match: (clean) => /^(\d+(?:\.\d+)?)-\1$/.test(clean),
+    delta: 20,
+    headline: () => 'ОТВЕТ: 0 — ВЕЛИКОЕ ОТКРЫТИЕ',
+    log: (expr) => [
+      `[SHAME] Вычитать число из самого себя ("${expr}") — мощный ход.`,
+      '[AUDIT] Баланс обнулён вместе с твоей самооценкой.'
+    ],
+    voice: (expr) => `Серьёзно? Ты отнял число от самого себя в ${speakableExpr(expr)}? Сюрприз: ноль!`,
+    receiptNote: 'Самообнуление',
+    badge: 'Мастер обнуления'
+  },
+  {
+    id: 'self-div',
+    match: (clean) => /^([1-9]\d*(?:\.\d+)?)\/\1$/.test(clean),
+    delta: 20,
+    headline: () => 'ОТВЕТ: 1 — НОБЕЛЕВСКУЮ ПРЕМИЮ В СТУДИЮ',
+    log: (expr) => [
+      `[SHAME] Деление числа на само себя ("${expr}") потребовало процессорного времени.`,
+      '[1С] Единица подтверждена комиссией.'
+    ],
+    voice: (expr) => `Гениально! ${speakableExpr(expr)} внезапно равно единице!`,
+    receiptNote: 'Деление на себя',
+    badge: 'Капитан Единица'
+  },
+  {
+    id: 'simple-1-digit',
+    match: (clean) => /^[1-9][+\-*/][1-9]$/.test(clean),
+    delta: 22,
+    headline: (res) => `ОТВЕТ: ${res} (НУ ТЫ И ГЕНИЙ...)`,
+    log: (expr, _res, theme) => [
+      `[SHAME] Вычисление "${expr}" потребовало запуска целого браузерного движка.`,
+      `[${theme.toUpperCase()}] ${pickByExpr(expr, SIMPLE_ARITH_ROASTS)}`
+    ],
+    voice: (expr, res) =>
+      `Серьёзно? Для ${speakableExpr(expr)} тебе понадобился калькулятор? Ответ: ${res}, гений!`,
+    receiptNote: 'Слишком тупой запрос',
+    badge: 'Пальцы кончились'
+  },
+  {
+    id: 'round-tens',
+    match: (clean) => /^(?:[1-9]0+)[+\-](?:[1-9]0+)$/.test(clean),
+    delta: 16,
+    headline: (res) => `ОТВЕТ: ${res} — СДАЧА В ЛАРЬКЕ ПОСЧИТАНА`,
+    log: (expr) => [
+      `[SHAME] Круглые числа "${expr}" на калькуляторе? А сдачу тоже в экселе сверяешь?`
+    ],
+    voice: (expr, res) => `Круглые числа ${speakableExpr(expr)} вбиваем в калькулятор? Ответ ${res}!`,
+    receiptNote: 'Круглая бухгалтерия',
+    badge: 'Считаю сдачу'
+  },
+  {
+    id: 'trivial-power',
+    match: (clean) => /^\d+\^[01]$/.test(clean) || /^1\^\d+$/.test(clean),
+    delta: 18,
+    headline: (res) => `ОТВЕТ: ${res} — СЛОЖНЕЙШАЯ СТЕПЕНЬ`,
+    log: (expr) => [
+      `[SHAME] Возведение "${expr}" в степень 0 или 1 — уровень "математика на пальцах".`
+    ],
+    voice: (_expr, res) => `Сложнейшее возведение в степень завершено! Результат: ${res}!`,
+    receiptNote: 'Степень лени',
+    badge: 'Повелитель степеней'
+  },
+  {
+    id: 'pointless-op',
+    match: (clean) => /(^|[*\/])1$|([+\-]0$)|(\*0$)|(^0[+*])/.test(clean),
+    delta: 18,
+    headline: (res) => `ОТВЕТ: ${res} — ГЛУБОЧАЙШИЙ АНАЛИЗ`,
+    log: (expr) => [
+      `[AUDIT] Операция "${expr}" признана экономически бессмысленной.`,
+      '[CRINGE] Стыдометр пошёл вверх.'
+    ],
+    voice: (_expr, res) => `Блестяще! Ты только что потратил электричество, чтобы получить ${res}!`,
+    receiptNote: 'Нулевая эффективность',
+    badge: 'Имитация бурной деятельности'
+  }
+];
+
+export const TOTAL_ACHIEVEMENTS =
+  2 + Object.keys(MEME_RESULTS).length + SHAME_RULES.length;
 
 function normalizeExpr(expr: string): string {
   return expr.replace(/\s+/g, '').replace(/×/g, '*').replace(/÷/g, '/').toLowerCase();
@@ -115,11 +285,16 @@ export function evaluateErrorCringe(expr: string, err: CalcError, theme: ThemeId
     };
   }
 
+  const errRoast =
+    err.code === 'DOMAIN'
+      ? 'Тут бухгалтерия, а не кафедра комплексных чисел!'
+      : `Даже написать "${expr}" без ошибок не получилось.`;
+
   return {
     mood: 'shame',
     cringeDelta: 12,
     headline: `ОШИБКА ВВОДА: ${err.message}`,
-    logLines: [`[SYNTAX] Даже написать "${expr}" нормально не получилось.`],
+    logLines: [`[SYNTAX] ${errRoast}`],
     voiceText: 'Ошибка! Проверь свои пальцы и попробуй снова!',
     specialEffect: 'none'
   };
@@ -133,44 +308,19 @@ export function evaluateResultCringe(
 ): CringeReaction {
   const clean = normalizeExpr(expr);
 
-  // Check ultra-simple arithmetic
-  if (/^[1-5][+\-*/][1-5]$/.test(clean)) {
-    const shameLines: Record<ThemeId, string> = {
-      '1c': 'За такие проводки лишают квартальной премии и счётов.',
-      keygen: '180 MB Electron ради примера из 1 класса. Позорище.',
-      casino: 'Даже однорукий бандит смеётся над этой ставкой.',
-      kawaii: 'Серьёзно?! У тебя пальцы закончились, ня~?'
-    };
-    return {
-      mood: 'shame',
-      cringeDelta: 22,
-      headline: `ОТВЕТ: ${formattedResult} (НУ ТЫ И ГЕНИЙ...)`,
-      logLines: [
-        `[SHAME] Вычисление "${expr}" потребовало запуска браузерного движка.`,
-        `[${theme.toUpperCase()}] ${shameLines[theme]}`
-      ],
-      voiceText: `Серьёзно? Для ${expr.replace('*', 'умножить на')} тебе понадобился калькулятор? Ответ: ${formattedResult}, гений!`,
-      achievement: 'Пальцы кончились',
-      receiptLines: theme === '1c' ? build1cReceipt(expr, formattedResult, 'Слишком тупой запрос') : undefined,
-      specialEffect: 'none'
-    };
-  }
-
-  // Check pointless operations: *1, /1, *0, +0, -0
-  if (/(^|[*\/])1$|([+\-]0$)|(\*0$)|(^0\*)/.test(clean)) {
-    return {
-      mood: 'shame',
-      cringeDelta: 18,
-      headline: `ОТВЕТ: ${formattedResult} — ГЛУБОЧАЙШИЙ АНАЛИЗ`,
-      logLines: [
-        `[AUDIT] Операция "${expr}" признана экономически бессмысленной.`,
-        '[CRINGE] Стыдометр пошёл вверх.'
-      ],
-      voiceText: `Блестяще! Ты только что потратил электричество, чтобы получить ${formattedResult}!`,
-      achievement: 'Имитация бурной деятельности',
-      receiptLines: theme === '1c' ? build1cReceipt(expr, formattedResult, 'Нулевая эффективность') : undefined,
-      specialEffect: 'none'
-    };
+  for (const rule of SHAME_RULES) {
+    if (rule.match(clean, result)) {
+      return {
+        mood: 'shame',
+        cringeDelta: rule.delta,
+        headline: rule.headline(formattedResult),
+        logLines: rule.log(expr, formattedResult, theme),
+        voiceText: rule.voice(expr, formattedResult),
+        achievement: rule.badge,
+        receiptLines: theme === '1c' ? build1cReceipt(expr, formattedResult, rule.receiptNote) : undefined,
+        specialEffect: rule.effect ?? 'none'
+      };
+    }
   }
 
   // Check meme numbers
@@ -183,7 +333,7 @@ export function evaluateResultCringe(
       headline: `${formattedResult} — ${m.msg}`,
       logLines: [
         `[JACKPOT] Получено легендарное число ${formattedResult}!`,
-        `[AUDIO] Уведомляем всех вокруг о твоём триумфе.`
+        '[AUDIO] Уведомляем всех вокруг о твоём триумфе.'
       ],
       voiceText: m.voice,
       achievement: m.badge,
