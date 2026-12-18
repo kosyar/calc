@@ -1,17 +1,29 @@
 const path = require('node:path');
-const { app, BrowserWindow, Menu, session } = require('electron');
+const { app, BrowserWindow, Menu, screen, session } = require('electron');
 
 // Allow Web Audio playback immediately without blocking on first gesture in desktop mode
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 function createMainWindow() {
-  Menu.setApplicationMenu(null);
+  if (process.platform === 'darwin') {
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
+    );
+  } else {
+    Menu.setApplicationMenu(null);
+  }
+
+  const { width: workW, height: workH } = screen.getPrimaryDisplay().workAreaSize;
+  const width = Math.min(1220, workW);
+  const height = Math.min(820, workH);
 
   const win = new BrowserWindow({
-    width: 1180,
-    height: 820,
+    width,
+    height,
     minWidth: 760,
     minHeight: 600,
+    useContentSize: true,
+    show: false,
     backgroundColor: '#081542',
     icon: path.join(__dirname, 'icon.png'),
     title: '[tty1] 1С:ПОЗОР-КАЛЬКУЛЯТОР 7.7 (Electron)',
@@ -22,6 +34,14 @@ function createMainWindow() {
       webSecurity: true,
       devTools: Boolean(process.env.VITE_DEV_SERVER_URL)
     }
+  });
+
+  win.once('ready-to-show', () => {
+    // Maximize when screen height is tight so the full TTY layout is visible immediately
+    if (workH < 900 || workW < 1260) {
+      win.maximize();
+    }
+    win.show();
   });
 
   // Strict sandbox: forbid opening external windows or navigating away

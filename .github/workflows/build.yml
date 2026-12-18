@@ -1,9 +1,18 @@
-name: Build Web & Desktop (Win / Linux / macOS)
+name: Build & Release (Web / Win / Linux / macOS)
 
 on:
   push:
-    branches: [main, master]
+    tags:
+      - 'v*'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Тег для публикации в Releases (например v0.69.0; оставь пустым — только сборка)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -13,13 +22,16 @@ jobs:
         include:
           - os: windows-latest
             cmd: npm run build:win
-            artifact: win-portable
+            artifact: win
+            pack_web: false
           - os: ubuntu-latest
             cmd: npm run build:linux
-            artifact: linux-appimage
+            artifact: linux
+            pack_web: true
           - os: macos-latest
             cmd: npm run build:mac -- --x64 --arm64
-            artifact: mac-dmg-zip
+            artifact: mac
+            pack_web: false
 
     runs-on: ${{ matrix.os }}
 
@@ -33,18 +45,38 @@ jobs:
 
       - run: npm ci
       - run: npm test
-      - run: npm run build:web
-      - run: mkdir -p build/web && cp -r dist-web/* build/web/
       - run: ${{ matrix.cmd }}
+
+      - name: Package Web-TTY zip
+        if: matrix.pack_web
+        shell: bash
+        run: (cd dist-web && zip -r ../build/pozor-calc-web.zip .)
 
       - uses: actions/upload-artifact@v4
         with:
           name: pozor-calc-${{ matrix.artifact }}
           path: |
-            build/web/**
             build/*.exe
             build/*.AppImage
             build/*.tar.gz
             build/*.dmg
             build/*.zip
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: 1C-POZOR-CALC ${{ inputs.release_tag || github.ref_name }}
+          generate_release_notes: true
+          files: release-assets/*
