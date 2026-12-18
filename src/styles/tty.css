@@ -551,3 +551,23 @@ body.alarm-flash .tty-shell {
 .hidden {
   display: none !important;
 }
+
+@media (max-width: 600px) {
+  .tty-shell {
+    padding: 5px;
+    gap: 5px;
+  }
+  .tty-ext-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tty-key {
+    padding: 10px 2px;
+    font-size: 14px;
+  }
+  .tty-ascii-result {
+    font-size: 9px;
+  }
+  .tty-history {
+    height: 92px;
+  }
+}

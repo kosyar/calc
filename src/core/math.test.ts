@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CalcError, evaluateExpression } from './math';
 import { formatDevBases, formatResult, renderAsciiBig } from './format';
+import { formatChainedInsert } from '../tty/app';
 
 describe('math engine', () => {
   it('handles operator precedence and parentheses', () => {
@@ -69,5 +70,14 @@ describe('formatters', () => {
     });
     const art = renderAsciiBig('42');
     expect(art.split('\n')).toHaveLength(5);
+  });
+
+  it('chains operators onto ans when input is empty after a calculation', () => {
+    expect(formatChainedInsert('', '+', true)).toBe('ans + ');
+    expect(formatChainedInsert('', ' * ', true)).toBe('ans * ');
+    expect(formatChainedInsert('', '!', true)).toBe('ans!');
+    expect(formatChainedInsert('', '5', true)).toBe('5');
+    expect(formatChainedInsert('10', '+', true)).toBe('+');
+    expect(formatChainedInsert('', '+', false)).toBe('+');
   });
 });

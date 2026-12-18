@@ -80,6 +80,22 @@ const DEV_KEYS: Array<{ label: string; insert: string }> = [
   { label: 'FF', insert: 'FF' }
 ];
 
+const CHAIN_OPS = new Set(['+', '-', '*', '/', '^', '%', '!', '&', '|', '<<', '>>', 'mod', 'xor']);
+
+export function formatChainedInsert(currentInput: string, rawInsert: string, canChainAns: boolean): string {
+  if (!canChainAns || currentInput.trim() !== '') {
+    return rawInsert;
+  }
+  const op = rawInsert.trim();
+  if (!CHAIN_OPS.has(op)) {
+    return rawInsert;
+  }
+  if (op === '!' || op === '%' || op === '^') {
+    return `ans${op}`;
+  }
+  return `ans ${op} `;
+}
+
 export class PozorCalcApp {
   private readonly root: HTMLElement;
   private readonly sound = new SoundEngine();
@@ -101,6 +117,7 @@ export class PozorCalcApp {
   private lastResultStr = '0';
   private isErrorHeadline = false;
   private isComputing = false;
+  private canChainAns = false;
 
   private history: HistoryEntry[] = [];
   private historyCursor = -1;
@@ -366,6 +383,10 @@ export class PozorCalcApp {
         return;
       }
       if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (this.canChainAns && this.inputEl.value.trim() === '' && CHAIN_OPS.has(e.key)) {
+          e.preventDefault();
+          this.insertAtCursor(e.key);
+        }
         this.sound.playKey(e.key, this.activeTheme, this.speakKeys);
       }
     });
@@ -478,6 +499,7 @@ export class PozorCalcApp {
     switch (action) {
       case 'clear':
         this.inputEl.value = '';
+        this.canChainAns = false;
         this.lastResultStr = '0';
         this.lastHeadline = 'ЛЕНТА ОЧИЩЕНА. УЛИКИ УНИЧТОЖЕНЫ.';
         this.isErrorHeadline = false;
@@ -545,8 +567,9 @@ export class PozorCalcApp {
     const start = this.inputEl.selectionStart ?? this.inputEl.value.length;
     const end = this.inputEl.selectionEnd ?? this.inputEl.value.length;
     const val = this.inputEl.value;
-    this.inputEl.value = val.slice(0, start) + text + val.slice(end);
-    const pos = start + text.length;
+    const effective = formatChainedInsert(val, text, this.canChainAns);
+    this.inputEl.value = val.slice(0, start) + effective + val.slice(end);
+    const pos = start + effective.length;
     this.inputEl.setSelectionRange(pos, pos);
   }
 
@@ -586,6 +609,13 @@ export class PozorCalcApp {
   private applyTheme(id: ThemeId, logBoot: boolean): void {
     this.activeTheme = id;
     document.body.setAttribute('data-theme', id);
+    const metaColors: Record<ThemeId, string> = {
+      '1c': '#081542',
+      keygen: '#030904',
+      casino: '#150312',
+      kawaii: '#130e1a'
+    };
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', metaColors[id]);
     if (logBoot) {
       const cfg = THEMES[id];
       this.pushLog(`[THEME] Активирована тема: ${cfg.name}`);
@@ -726,6 +756,7 @@ export class PozorCalcApp {
         angleMode: this.angleMode
       });
       this.ans = value;
+      this.canChainAns = true;
       const formatted = formatResult(value);
       const reaction = evaluateResultCringe(raw, value, formatted, this.activeTheme);
 
@@ -748,6 +779,7 @@ export class PozorCalcApp {
       this.sound.playResult(this.activeTheme, reaction.specialEffect, reaction.mood === 'shame');
       this.sound.speak(reaction.voiceText, this.activeTheme);
     } catch (e) {
+      this.canChainAns = false;
       const err = e instanceof CalcError ? e : new CalcError('SYNTAX', String(e));
       const reaction = evaluateErrorCringe(raw, err, this.activeTheme);
 
