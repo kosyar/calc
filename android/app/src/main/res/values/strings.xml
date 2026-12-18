@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">1C-POZOR-CALC</string>
+    <string name="title_activity_main">1C-POZOR-CALC</string>
+    <string name="package_name">com.pozorcalc.tty</string>
+    <string name="custom_url_scheme">com.pozorcalc.tty</string>
+</resources>

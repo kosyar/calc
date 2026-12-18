@@ -12,11 +12,11 @@
     "test": "vitest run",
     "dev:desktop": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
     "pack:desktop": "npm run build:web && electron-builder --dir",
-    "build:desktop": "npm run build:web && electron-builder",
+    "build:desktop": "npm run build:web && electron-builder --publish never",
     "prebuild:win": "powershell -NoProfile -Command \"Get-Process | Where-Object { $_.ProcessName -like '1C-POZOR-CALC*' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 600\"",
-    "build:win": "npm run build:web && electron-builder --win",
-    "build:linux": "npm run build:web && electron-builder --linux",
-    "build:mac": "npm run build:web && electron-builder --mac"
+    "build:win": "npm run build:web && electron-builder --win --publish never",
+    "build:linux": "npm run build:web && electron-builder --linux --publish never",
+    "build:mac": "npm run build:web && electron-builder --mac --publish never"
   },
   "keywords": [
     "calculator",
@@ -27,6 +27,7 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "concurrently": "^9.1.2",
     "cross-env": "^7.0.3",
     "electron": "^35.1.5",
@@ -70,5 +71,9 @@
       "category": "public.app-category.utilities",
       "icon": "resources/icon.png"
     }
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
   }
 }

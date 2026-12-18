@@ -1,4 +1,4 @@
-name: Build & Release (Web / Win / Linux / macOS)
+name: Build & Release (Web / Win / Linux / macOS / Android)
 
 on:
   push:
@@ -63,8 +63,46 @@ jobs:
             build/*.zip
           if-no-files-found: error
 
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - run: npm ci
+      - run: npm run build:web
+      - run: npx cap sync android
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p build
+          cp android/app/build/outputs/apk/debug/app-debug.apk build/1C-POZOR-CALC-7.7-0.69.0-android.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pozor-calc-android
+          path: build/*.apk
+          if-no-files-found: error
+
   release:
-    needs: build
+    needs: [build, build-android]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
     runs-on: ubuntu-latest
     steps:

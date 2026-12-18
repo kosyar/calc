@@ -43,8 +43,9 @@
 - **Горячие клавиши:** `F2` тема, `F3` режим (`STD`/`SCI`/`DEV`), `F4` турбо-режим (без задержек), `F6` CRT-сканлайны, `F7` 8-bit BGM, `F8` звук/Mute.
 - **Команды TTY в строке ввода:** `help`, `clear`, `theme 1c|keygen|casino|kawaii|chaos`, `mode std|sci|dev`, `deg`, `rad`, `mute`, `unmute`, `whoami`, `sudo`.
 
-## Безопасность и Android (PWA)
+## Безопасность и Android (PWA + APK)
 - **Web + Android (PWA):** веб-сборка (`dist-web/`) включает `manifest.webmanifest`, иконки `192x192` / `512x512` и офлайн Service Worker ([sw.js](public/sw.js)). При публикации на GitHub Pages ([pages.yml](.github/workflows/pages.yml)) сайт можно открыть в Chrome на Android и нажать *«Установить приложение»* — установится как отдельное приложение без адресной строки.
+- **Android APK (Capacitor):** папка `android/` собирается в `.apk` прямо на серверах GitHub Actions ([build.yml](.github/workflows/build.yml)) без необходимости ставить Android Studio на ПК.
 - Ноль вредоносной активности: приложение не обращается к файловой системе, системной громкости ОС или сети.
 - В Electron включена строгая песочница (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`), заблокированы любые переходы и внешние разрешения.
 
